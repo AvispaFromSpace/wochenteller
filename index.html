@@ -127,6 +127,11 @@
   .pair{display:flex;gap:.5rem;align-items:center}
   .pair input[type=number]{width:5rem}
   details summary{cursor:pointer;font-weight:600}
+  .collapsible-section{margin-top:1.75rem}
+  .collapsible-section > summary{padding:.65rem .8rem;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+  .collapsible-section > summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .collapsible-section > summary h2{display:inline;margin:0}
+  .collapsible-section > .section-content{padding-top:.65rem}
   .status{font-size:.84rem;color:var(--accent);min-height:1.2em;margin:.6rem 0 0}
   .empty{color:var(--muted);font-size:.88rem}
   ul{padding-left:1.2rem}
@@ -166,7 +171,7 @@
     <span style="flex:1"></span>
     <span class="badge" id="lock-badge">0/7 fixiert</span>
   </div>
-  <p class="hint">Lege Kategorie und Personenzahl pro Wochentag fest. Mit den Pfeilen oder dem Ziehgriff kannst du passende Rezepte tauschen; die Tagesvorgaben bleiben am Wochentag. Bei einem fixierten Rezept kannst du weiterhin die Personenzahl ändern.</p>
+  <p class="hint">Lege Kategorie und Personenzahl pro Wochentag fest. Mit den Pfeilen oder dem Ziehgriff kannst du passende Rezepte tauschen; die Pfeile überspringen fixierte Tage. Die Tagesvorgaben bleiben am Wochentag. Bei einem fixierten Rezept kannst du weiterhin die Personenzahl ändern.</p>
   <div class="stack" id="plan-list"></div>
   <div class="row" style="margin-top:1rem">
     <button class="primary" id="roll-all">Nicht fixierte Tage würfeln</button>
@@ -219,27 +224,35 @@
   </div>
 </section>
 
-<section id="library">
-  <h2>Rezepte</h2>
-  <p class="hint" id="library-hint"></p>
-  <nav id="library-pages" aria-label="Rezeptseiten" hidden style="margin-bottom:.75rem">
-    <div class="row">
-      <button class="chip" id="library-prev" type="button">Zurück</button>
-      <span class="hint num" id="library-page" role="status"></span>
-      <button class="chip" id="library-next" type="button">Weiter</button>
+<section id="library" aria-labelledby="library-heading">
+  <details class="collapsible-section" open>
+    <summary><h2 id="library-heading">Rezepte</h2></summary>
+    <div class="section-content">
+      <p class="hint" id="library-hint"></p>
+      <nav id="library-pages" aria-label="Rezeptseiten" hidden style="margin-bottom:.75rem">
+        <div class="row">
+          <button class="chip" id="library-prev" type="button">Zurück</button>
+          <span class="hint num" id="library-page" role="status"></span>
+          <button class="chip" id="library-next" type="button">Weiter</button>
+        </div>
+      </nav>
+      <div class="grid cols-3" id="recipe-list"></div>
     </div>
-  </nav>
-  <div class="grid cols-3" id="recipe-list"></div>
+  </details>
 </section>
 
-<section id="shopping">
-  <h2>Einkaufsliste</h2>
-  <div class="row" style="align-items:baseline">
-    <p class="hint" id="shopping-hint" style="margin:0"></p>
-    <span style="flex:1"></span>
-    <button id="copy-list">Liste kopieren</button>
-  </div>
-  <div class="grid cols-2" id="shopping-list" style="margin-top:.75rem"></div>
+<section id="shopping" aria-labelledby="shopping-heading">
+  <details class="collapsible-section" open>
+    <summary><h2 id="shopping-heading">Einkaufsliste</h2></summary>
+    <div class="section-content">
+      <div class="row" style="align-items:baseline">
+        <p class="hint" id="shopping-hint" style="margin:0"></p>
+        <span style="flex:1"></span>
+        <button id="copy-list">Liste kopieren</button>
+      </div>
+      <div class="grid cols-2" id="shopping-list" style="margin-top:.75rem"></div>
+    </div>
+  </details>
 </section>
 
 <section id="notes">
@@ -376,6 +389,13 @@ function rollUnlocked(onlyDay){
   return changed;
 }
 
+function nextUnlockedIndex(fromIndex, step){
+  for(let index = fromIndex + step; index >= 0 && index < state.plans.length; index += step){
+    if(!state.plans[index].locked) return index;
+  }
+  return -1;
+}
+
 function swapBlockReason(fromIndex, toIndex){
   const source = state.plans[fromIndex];
   const target = state.plans[toIndex];
@@ -480,6 +500,8 @@ function renderPlan(){
   list.innerHTML = state.plans.map((plan, index) => {
     const recipe = recipeById(plan.recipeId);
     const portions = dayPortions(plan);
+    const previous = nextUnlockedIndex(index, -1);
+    const next = nextUnlockedIndex(index, 1);
     return `<div class="card${plan.locked ? " is-locked" : ""}" data-index="${index}">
       <div class="row plan-heading">
         <div>
@@ -504,8 +526,8 @@ function renderPlan(){
       </div>
       <div class="row">
         <button class="chip" data-reroll="${plan.day}" ${plan.locked ? "disabled" : ""}>Neuer Vorschlag</button>
-        <button class="chip" data-up="${index}" ${swapBlockReason(index, index - 1) ? "disabled" : ""} aria-label="Rezept mit vorherigem Tag tauschen">↑</button>
-        <button class="chip" data-down="${index}" ${swapBlockReason(index, index + 1) ? "disabled" : ""} aria-label="Rezept mit nächstem Tag tauschen">↓</button>
+        <button class="chip" data-up="${index}" ${swapBlockReason(index, previous) ? "disabled" : ""} aria-label="${previous === -1 ? "Rezept nach oben tauschen" : `Rezept mit ${state.plans[previous].day} tauschen`}">↑</button>
+        <button class="chip" data-down="${index}" ${swapBlockReason(index, next) ? "disabled" : ""} aria-label="${next === -1 ? "Rezept nach unten tauschen" : `Rezept mit ${state.plans[next].day} tauschen`}">↓</button>
         ${recipe && !plan.locked ? `<span class="hint drag-handle" draggable="true" data-drag-handle title="Rezept per Ziehen tauschen">↕ Ziehen</span>` : ""}
         ${recipe ? sourceLink(recipe, "Rezept öffnen") : ""}
       </div>
@@ -712,13 +734,13 @@ el("plan-list").addEventListener("click", e => {
   const up = e.target.closest("[data-up]");
   if(up){
     const index = Number(up.dataset.up);
-    moveDay(index, index - 1);
+    moveDay(index, nextUnlockedIndex(index, -1));
     return;
   }
   const down = e.target.closest("[data-down]");
   if(down){
     const index = Number(down.dataset.down);
-    moveDay(index, index + 1);
+    moveDay(index, nextUnlockedIndex(index, 1));
   }
 });
 

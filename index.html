@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>WochenTeller – Web-Testversion</title>
+<style>
+  :root{
+    --brand:#e8590c;
+    --bg:#fdfbf8;
+    --surface:#ffffff;
+    --text:#20160f;
+    --muted:#6d5c50;
+    --border:#e2d7cd;
+    --accent:#c2410c;
+    --accent-contrast:#ffffff;
+    --radius:14px;
+    --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --font-display:-apple-system,BlinkMacSystemFont,"Segoe UI",Georgia,serif;
+    --font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171210;
+      --surface:#211a17;
+      --text:#f3ece7;
+      --muted:#b8a79c;
+      --border:#3a2d27;
+      --accent:#ff8a4c;
+      --accent-contrast:#231409;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-sans);
+    font-size:16px;
+    line-height:1.55;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:1.25rem 1rem 4rem}
+  h1,h2,h3{font-family:var(--font-display);line-height:1.2;margin:0 0 .5rem}
+  h1{font-size:2.1rem}
+  h2{font-size:1.35rem;margin-top:1.75rem}
+  h3{font-size:1.05rem}
+  p{margin:0 0 .75rem}
+  .eyebrow{
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    font-size:.72rem;
+    font-weight:700;
+    color:var(--accent);
+    margin:0 0 .35rem;
+  }
+  .lede{color:var(--muted);max-width:60ch}
+  .hint{font-size:.82rem;color:var(--muted)}
+  .muted{color:var(--muted)}
+  .num{font-variant-numeric:tabular-nums}
+  .stack{display:flex;flex-direction:column;gap:.6rem}
+  .row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+  .grid{display:grid;gap:.85rem}
+  .cols-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .cols-3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:.9rem;
+  }
+  .badge{
+    display:inline-block;
+    background:var(--accent);
+    color:var(--accent-contrast);
+    border-radius:999px;
+    padding:.2rem .6rem;
+    font-size:.78rem;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .callout{
+    border-left:4px solid var(--accent);
+    background:var(--surface);
+    border-radius:4px;
+    padding:.7rem .9rem;
+    margin:.75rem 0;
+  }
+  .callout.info{border-left-color:var(--accent)}
+  .callout p:last-child{margin-bottom:0}
+  button{
+    font:inherit;
+    font-size:.88rem;
+    color:var(--text);
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:.5rem .8rem;
+    cursor:pointer;
+    min-height:40px;
+  }
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-contrast);font-weight:600}
+  button.chip{padding:.35rem .6rem;min-height:34px;font-size:.8rem;border-radius:999px}
+  button.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-contrast);font-weight:600}
+  select,input[type=number]{
+    font:inherit;
+    font-size:.88rem;
+    color:var(--text);
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:.45rem .5rem;
+    min-height:40px;
+    max-width:100%;
+  }
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .field{display:flex;flex-direction:column;gap:.3rem;font-size:.85rem;font-weight:600}
+  .field .hint{font-weight:400}
+  .pair{display:flex;gap:.5rem;align-items:center}
+  .pair input[type=number]{width:5rem}
+  details summary{cursor:pointer;font-weight:600}
+  .status{font-size:.84rem;color:var(--accent);min-height:1.2em;margin:.6rem 0 0}
+  .empty{color:var(--muted);font-size:.88rem}
+  ul{padding-left:1.2rem}
+  li{margin-bottom:.3rem}
+  .card[draggable="true"]{touch-action:manipulation}
+  @media (max-width:520px){
+    h1{font-size:1.7rem}
+    .wrap{padding:1rem .75rem 3rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Testversion im Browser</p>
+  <h1>WochenTeller</h1>
+  <p class="lede">Dieselbe Logik wie in der iOS-App: Rezepte für Samstag bis Freitag, fixieren, würfeln, verschieben, Mengen nach Personenzahl, Einkaufsliste nach Abteilungen.</p>
+</header>
+
+<section id="week">
+  <div class="row" style="align-items:baseline">
+    <h2 style="margin-top:0">Wochenplan</h2>
+    <span style="flex:1"></span>
+    <span class="badge" id="lock-badge">0/7 fixiert</span>
+  </div>
+  <p class="hint">Zieh eine Karte auf eine andere, um die Tage zu tauschen (am iPhone auf dem Kärtchen gedrückt halten und ziehen – oder die Pfeile im Menü nutzen). Über „Neuer Vorschlag" bekommt nur dieser Tag ein anderes Rezept.</p>
+  <div class="stack" id="plan-list"></div>
+  <div class="row" style="margin-top:1rem">
+    <button class="primary" id="roll-all">Nicht fixierte Tage würfeln</button>
+    <button id="lock-all">Alle fixieren</button>
+    <button id="unlock-all">Alle lösen</button>
+    <button id="reset">Zurücksetzen</button>
+  </div>
+  <p class="status" id="plan-status" role="status"></p>
+</section>
+
+<section id="settings">
+  <h2>Filter &amp; Personen</h2>
+  <div class="grid cols-3">
+    <label class="field">Kategorie
+      <select id="filter-category">
+        <option value="all">Alle</option>
+        <option value="Fleisch">Fleisch</option>
+        <option value="Fisch">Fisch</option>
+        <option value="Vegetarisch">Vegetarisch</option>
+        <option value="Vegan">Vegan</option>
+      </select>
+      <span class="hint">Wirkt auf Vorschläge und Rezeptliste.</span>
+    </label>
+    <label class="field">Maximale Zubereitungszeit
+      <select id="filter-minutes">
+        <option value="90">90 Minuten</option>
+        <option value="60" selected>60 Minuten</option>
+        <option value="45">45 Minuten</option>
+        <option value="30">30 Minuten</option>
+        <option value="20">20 Minuten</option>
+      </select>
+    </label>
+    <label class="field">Personen
+      <div class="pair">
+        <input type="range" id="portions-slider" min="1" max="12" step="1" value="4">
+        <input type="number" id="portions" min="1" max="12" value="4">
+      </div>
+      <span class="hint">Basis der Rezepte sind 4 Personen; alle Mengen werden umgerechnet.</span>
+    </label>
+  </div>
+  <div class="row" style="margin-top:.75rem">
+    <button class="chip" id="fav-only" aria-pressed="false">Nur Favoriten</button>
+    <span class="hint" id="pool-hint"></span>
+  </div>
+</section>
+
+<section id="library">
+  <h2>Rezepte</h2>
+  <p class="hint" id="library-hint"></p>
+  <div class="grid cols-3" id="recipe-list"></div>
+</section>
+
+<section id="shopping">
+  <h2>Einkaufsliste</h2>
+  <div class="row" style="align-items:baseline">
+    <p class="hint" id="shopping-hint" style="margin:0"></p>
+    <span style="flex:1"></span>
+    <button id="copy-list">Liste kopieren</button>
+  </div>
+  <div class="grid cols-2" id="shopping-list" style="margin-top:.75rem"></div>
+</section>
+
+<section id="notes">
+  <h2>Hinweise zur Testversion</h2>
+  <div class="callout info">
+    <p>Diese Seite ist eine Nachbildung in JavaScript, kein echter iOS-Build – Optik und Schüttelgeste der App zeigt sie nicht. Der Stand bleibt nur, solange die Seite offen ist, und lädt beim Neuladen wieder mit den Beispielrezepten.</p>
+  </div>
+  <ul>
+    <li>Mengenumrechnung, Fixieren, Würfeln ohne Doppelungen, Tages-Tausch und Einkaufsliste nach Abteilungen laufen nach derselben Regel wie im Swift-Code.</li>
+    <li>Die Rezeptquelle <em>TheMealDB</em> fehlt: Die Seite lädt nichts aus dem Netz. Die Bibliothek enthält daher die zwölf lokalen Beispielrezepte der App.</li>
+    <li>Am iPhone in Safari lässt sich die Seite über „Teilen → Zum Home-Bildschirm" ablegen und startet dann wie eine App.</li>
+  </ul>
+</section>
+
+</div>
+
+<script>
+const RECIPES = [
+  {id:"r1",name:"Cremige Gemüse-Pasta",category:"Vegetarisch",minutes:25,instructions:"Pasta kochen. Gemüse anbraten, Rahm und Gewürze zugeben und mit der Pasta vermengen.",ingredients:[["Pasta",400,"g",""],["Zucchetti",1,"Stk.",""],["Peperoni",1,"Stk.",""],["Rahm",200,"ml",""]],source:"WochenTeller"},
+  {id:"r2",name:"Poulet mit Ofengemüse",category:"Fleisch",minutes:40,instructions:"Gemüse schneiden, würzen und mit Poulet im Ofen bei 200 °C garen, bis alles durch ist.",ingredients:[["Pouletbrust",500,"g",""],["Kartoffeln",600,"g",""],["Karotten",3,"Stk.",""],["Olivenöl",2,"EL",""]],source:"WochenTeller"},
+  {id:"r3",name:"Lachs mit Zitronenreis",category:"Fisch",minutes:30,instructions:"Reis kochen. Lachs würzen und in der Pfanne braten. Mit Zitrone servieren.",ingredients:[["Lachsfilet",4,"Stk.",""],["Reis",250,"g",""],["Zitrone",1,"Stk.",""],["Dill",1,"Bund",""]],source:"WochenTeller"},
+  {id:"r4",name:"Kichererbsen-Curry",category:"Vegan",minutes:30,instructions:"Zwiebel anbraten. Kichererbsen, Tomaten und Kokosmilch zugeben und köcheln lassen. Mit Reis servieren.",ingredients:[["Kichererbsen",2,"Dosen",""],["Kokosmilch",400,"ml",""],["Tomaten",1,"Dose",""],["Currypaste",2,"EL",""]],source:"WochenTeller"},
+  {id:"r5",name:"Spaghetti Bolognese",category:"Fleisch",minutes:35,instructions:"Hackfleisch anbraten. Zwiebel und Tomatensauce zugeben und köcheln lassen. Mit Spaghetti servieren.",ingredients:[["Spaghetti",400,"g",""],["Rinderhack",400,"g",""],["Passata",500,"ml",""],["Zwiebel",1,"Stk.",""]],source:"WochenTeller"},
+  {id:"r6",name:"Griechischer Bauernsalat",category:"Vegetarisch",minutes:15,instructions:"Tomaten, Gurke, Peperoni und Feta schneiden. Mit Olivenöl und Oregano mischen.",ingredients:[["Tomaten",4,"Stk.",""],["Gurke",1,"Stk.",""],["Feta",200,"g",""],["Oliven",1,"Handvoll",""],["Pfeffer",0,"","nach Bedarf"]],source:"WochenTeller"},
+  {id:"r7",name:"Gebratener Reis mit Gemüse",category:"Vegan",minutes:20,instructions:"Gekochten Reis mit Gemüse im Wok anbraten und mit Sojasauce abschmecken.",ingredients:[["Reis",300,"g",""],["Erbsen",150,"g",""],["Karotten",2,"Stk.",""],["Sojasauce",2,"EL",""]],source:"WochenTeller"},
+  {id:"r8",name:"Fisch-Tacos",category:"Fisch",minutes:25,instructions:"Fisch würzen und braten. In Tortillas mit Krautsalat und Joghurtsauce servieren.",ingredients:[["Weissfisch",400,"g",""],["Tortillas",8,"Stk.",""],["Kohl",200,"g",""],["Joghurt",150,"g",""]],source:"WochenTeller"},
+  {id:"r9",name:"Ofengemüse mit Kräuterquark",category:"Vegetarisch",minutes:35,instructions:"Gemüse in Stücke schneiden, ölen, würzen und bei 200 °C ca. 25 Minuten backen. Quark mit Kräutern mischen.",ingredients:[["Kartoffeln",700,"g",""],["Zucchetti",1,"Stk.",""],["Quark",400,"g",""],["Kräuter",1,"Bund",""]],source:"WochenTeller"},
+  {id:"r10",name:"Linsen-Dal",category:"Vegan",minutes:30,instructions:"Zwiebel und Ingwer anbraten, Linsen mit Brühe zugeben und 20 Minuten köcheln. Mit Garam Masala abschmecken.",ingredients:[["Rote Linsen",300,"g",""],["Gemüsebrühe",800,"ml",""],["Ingwer",20,"g",""],["Zwiebel",1,"Stk.",""],["Garam Masala",1,"TL",""]],source:"WochenTeller"},
+  {id:"r11",name:"Rindsragout",category:"Fleisch",minutes:90,instructions:"Fleisch anbraten, mit Rotwein ablöschen und zwei Stunden schmoren lassen. Mit Teigwaren servieren.",ingredients:[["Rindfleisch",800,"g",""],["Rotwein",300,"ml",""],["Karotten",3,"Stk.",""],["Lauch",1,"Stange",""]],source:"WochenTeller"},
+  {id:"r12",name:"Garnelen-Pfanne",category:"Fisch",minutes:20,instructions:"Garnelen kurz und heiß anbraten, Knoblauch zugeben und mit Zitrone und Petersilie abschmecken.",ingredients:[["Garnelen",400,"g",""],["Knoblauch",3,"Zehen",""],["Zitrone",1,"Stk.",""],["Petersilie",1,"Bund",""]],source:"WochenTeller"}
+];
+
+const WEEKDAYS = ["Samstag","Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag"];
+const BASE_PORTIONS = 4;
+
+const SECTIONS = [
+  ["Gemüse & Früchte",["tomate","gurke","zucchetti","peperoni","karotte","kohl","lauch","zwiebel","kichererbse","erbse","linse","petersilie","dill","kräuter","ingwer","knoblauch","zitrone","olive"]],
+  ["Fleisch & Fisch",["poulet","rind","hack","lachs","fisch","garnele","fleisch"]],
+  ["Milchprodukte",["rahm","feta","joghurt","quark","butter","käse","milch"]],
+  ["Grundnahrungsmittel",["pasta","spaghetti","reis","tortilla","kokosmilch","passata"]],
+  ["Gewürze & Saucen",["sojasauce","currypaste","garam masala","olivenöl","pfeffer","salz","gewürz"]],
+  ["Getränke",["wein","bier","brühe","wasser"]]
+];
+
+const state = {
+  portions: 4,
+  category: "all",
+  maxMinutes: 60,
+  favoritesOnly: false,
+  favorites: new Set(["r3","r10"]),
+  plans: [],
+  dragFrom: null
+};
+
+const el = id => document.getElementById(id);
+const recipeById = id => RECIPES.find(r => r.id === id);
+
+function randomPick(list, exclude){
+  const pool = exclude ? list.filter(r => r.id !== exclude) : list;
+  if(!pool.length) return null;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function matches(recipe){
+  if(state.category !== "all" && recipe.category !== state.category) return false;
+  if(recipe.minutes > state.maxMinutes) return false;
+  if(state.favoritesOnly && !state.favorites.has(recipe.id)) return false;
+  return true;
+}
+
+function pool(){ return RECIPES.filter(matches); }
+
+function formatAmount(value){
+  if(value <= 0) return "";
+  const rounded = Math.round(value * 100) / 100;
+  if(Math.abs(rounded - Math.round(rounded)) < 0.01) return String(Math.round(rounded));
+  return rounded.toFixed(2).replace(".", ",");
+}
+
+function amountText(amount, unit, note, portions){
+  const scaled = amount * portions / BASE_PORTIONS;
+  const number = formatAmount(scaled);
+  let text = [number, unit].filter(Boolean).join(" ");
+  if(note) text = text ? text + " (" + note + ")" : note;
+  return text || "nach Bedarf";
+}
+
+function buildInitialPlans(){
+  const initial = pool();
+  state.plans = WEEKDAYS.map((day, index) => {
+    const recipe = initial.length ? initial[index % initial.length] : RECIPES[index % RECIPES.length];
+    return {day, recipeId: recipe.id, locked:false};
+  });
+}
+
+function rollUnlocked(onlyDay){
+  let used = new Set(state.plans.filter(p => p.locked).map(p => p.recipeId));
+  const targets = state.plans.filter(p => !p.locked && (!onlyDay || p.day === onlyDay));
+  targets.forEach(plan => {
+    const fresh = pool().filter(r => !used.has(r.id) && r.id !== plan.recipeId);
+    const fallback = pool().filter(r => r.id !== plan.recipeId);
+    const pick = randomPick(fresh) || randomPick(fallback) || randomPick(pool());
+    if(pick){ plan.recipeId = pick.id; used.add(pick.id); }
+  });
+  return targets.length;
+}
+
+function moveDay(fromIndex, toIndex){
+  if(fromIndex === toIndex) return;
+  const moved = state.plans.splice(fromIndex, 1)[0];
+  state.plans.splice(toIndex, 0, moved);
+}
+
+function shoppingItems(){
+  const grouped = new Map();
+  state.plans.forEach(plan => {
+    const recipe = recipeById(plan.recipeId);
+    if(!recipe) return;
+    recipe.ingredients.forEach(([name, amount, unit, note]) => {
+      const key = name.toLowerCase();
+      const scaled = amount * state.portions / BASE_PORTIONS;
+      if(!grouped.has(key)){
+        grouped.set(key, {name, unit, amount: scaled, notes: note ? [note] : []});
+      } else {
+        const entry = grouped.get(key);
+        if(entry.unit === unit) entry.amount += scaled;
+        else if(!entry.unit){ entry.unit = unit; entry.amount = scaled; }
+        if(note) entry.notes.push(note);
+      }
+    });
+  });
+  return [...grouped.values()].map(entry => ({
+    name: entry.name,
+    unit: entry.unit,
+    amount: entry.amount * BASE_PORTIONS / state.portions,
+    notes: [...new Set(entry.notes)]
+  }));
+}
+
+function sectionTitle(item){
+  const name = item.name.toLowerCase();
+  for(const [title, keywords] of SECTIONS){
+    if(keywords.some(k => name.includes(k))) return title;
+  }
+  return "Sonstiges";
+}
+
+function escapeHtml(text){
+  return String(text).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+}
+
+function ingredientRows(recipe){
+  return recipe.ingredients.map(([name, amount, unit, note]) =>
+    `<div class="row" style="justify-content:space-between;gap:.5rem;flex-wrap:nowrap">
+       <span>${escapeHtml(name)}</span>
+       <span class="muted num" style="text-align:right">${escapeHtml(amountText(amount, unit, note, state.portions))}</span>
+     </div>`).join("");
+}
+
+function renderPlan(){
+  el("plan-list").innerHTML = state.plans.map((plan, index) => {
+    const recipe = recipeById(plan.recipeId);
+    return `<div class="card" data-index="${index}" style="${plan.locked ? "border-color:var(--accent);border-width:2px" : ""}">
+      <div class="row" style="align-items:flex-start;flex-wrap:nowrap">
+        <div style="flex:1;min-width:0">
+          <p class="eyebrow" style="margin:0 0 .2rem">${plan.day}</p>
+          <h3 style="margin:0">${escapeHtml(recipe.name)}</h3>
+          <p class="hint" style="margin:.25rem 0 .5rem">${recipe.minutes} Min. · ${recipe.category} · ${state.portions} Pers. · ${escapeHtml(recipe.source)}</p>
+          <div class="row">
+            <button class="chip" data-reroll="${plan.day}">Neuer Vorschlag</button>
+            <button class="chip" data-up="${index}" ${index === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button>
+            <button class="chip" data-down="${index}" ${index === state.plans.length - 1 ? "disabled" : ""} aria-label="Nach unten">↓</button>
+            <select data-cat="${index}" aria-label="Kategorie für ${plan.day}">
+              ${["Fleisch","Fisch","Vegetarisch","Vegan"].map(c => `<option value="${c}"${recipe.category === c ? " selected" : ""}>${c}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <button class="chip" data-lock="${index}" aria-pressed="${plan.locked}">${plan.locked ? "Fixiert" : "Fixieren"}</button>
+      </div>
+      <details style="margin-top:.6rem">
+        <summary class="hint">Zutaten ansehen</summary>
+        <div class="stack" style="margin-top:.5rem">${ingredientRows(recipe)}</div>
+        <p class="hint" style="margin-top:.5rem">${escapeHtml(recipe.instructions)}</p>
+      </details>
+    </div>`;
+  }).join("");
+}
+
+function renderLibrary(){
+  const visible = pool();
+  const hidden = RECIPES.length - visible.length;
+  el("library-hint").textContent = visible.length + " von " + RECIPES.length + " Rezepten passen zu den Filtern"
+    + (hidden ? " – " + hidden + " sind ausgeblendet." : ".");
+  el("recipe-list").innerHTML = visible.map(recipe => {
+    const favorite = state.favorites.has(recipe.id);
+    return `<div class="card">
+      <h3 style="margin-top:0">${escapeHtml(recipe.name)}</h3>
+      <p class="hint">${recipe.category} · ${recipe.minutes} Min. · ${escapeHtml(recipe.source)}</p>
+      <div class="row">
+        <button class="chip" data-fav="${recipe.id}" aria-pressed="${favorite}">${favorite ? "★ Favorit" : "☆ Favorit"}</button>
+      </div>
+      <select data-assignselect="${recipe.id}" style="margin-top:.5rem" aria-label="Tag für ${escapeHtml(recipe.name)}">
+        <option value="">Auf einen Tag legen…</option>
+        ${state.plans.map((plan, index) => `<option value="${index}">${plan.day}</option>`).join("")}
+      </select>
+      <details style="margin-top:.5rem">
+        <summary class="hint">Zutaten für ${state.portions} Personen</summary>
+        <div class="stack" style="margin-top:.5rem">${ingredientRows(recipe)}</div>
+        <p class="hint" style="margin-top:.5rem">${escapeHtml(recipe.instructions)}</p>
+      </details>
+    </div>`;
+  }).join("") || `<p class="empty">Keine Rezepte passen zu den Filtern.</p>`;
+}
+
+function renderShopping(){
+  const items = shoppingItems();
+  const buckets = new Map();
+  items.forEach(item => {
+    const title = sectionTitle(item);
+    if(!buckets.has(title)) buckets.set(title, []);
+    buckets.get(title).push(item);
+  });
+  const order = SECTIONS.map(s => s[0]).concat(["Sonstiges"]);
+  el("shopping-hint").textContent = items.length + " Zutaten aus 7 Tagen, für " + state.portions + " Personen.";
+  const html = order.filter(title => buckets.has(title)).map(title => {
+    const list = buckets.get(title);
+    return `<div class="card">
+      <h3 style="margin-top:0">${title}</h3>
+      <div class="stack">
+        ${list.map(item => `<div class="row" style="justify-content:space-between;gap:.5rem;flex-wrap:nowrap">
+          <span>${escapeHtml(item.name)}</span>
+          <span class="muted num" style="text-align:right">${escapeHtml(amountText(item.amount, item.unit, item.notes.join(", "), state.portions))}</span>
+        </div>`).join("")}
+      </div>
+    </div>`;
+  }).join("");
+  el("shopping-list").innerHTML = html || `<p class="empty">Noch keine Zutaten im Plan.</p>`;
+}
+
+function render(){
+  el("lock-badge").textContent = state.plans.filter(p => p.locked).length + "/7 fixiert";
+  el("portions-slider").value = state.portions;
+  el("portions").value = state.portions;
+  el("pool-hint").textContent = pool().length + " Rezepte passen zu den aktuellen Filtern.";
+  el("fav-only").setAttribute("aria-pressed", String(state.favoritesOnly));
+  el("filter-category").value = state.category;
+  el("filter-minutes").value = String(state.maxMinutes);
+  renderPlan();
+  renderLibrary();
+  renderShopping();
+}
+
+function status(text){ el("plan-status").textContent = text; }
+
+function setPortions(value){
+  state.portions = Math.min(12, Math.max(1, Number(value) || 1));
+  render();
+}
+
+el("roll-all").addEventListener("click", () => {
+  const count = rollUnlocked();
+  status(count ? count + " Tag(e) neu ausgelost." : "Alle Tage sind fixiert – erst lösen, dann würfeln.");
+  render();
+});
+el("lock-all").addEventListener("click", () => {
+  state.plans.forEach(p => p.locked = true);
+  status("Alle sieben Tage fixiert.");
+  render();
+});
+el("unlock-all").addEventListener("click", () => {
+  state.plans.forEach(p => p.locked = false);
+  status("Alle Fixierungen aufgehoben.");
+  render();
+});
+el("reset").addEventListener("click", () => {
+  buildInitialPlans();
+  status("Zurück auf die Startbelegung.");
+  render();
+});
+el("filter-category").addEventListener("change", e => { state.category = e.target.value; render(); });
+el("filter-minutes").addEventListener("change", e => { state.maxMinutes = Number(e.target.value); render(); });
+el("portions-slider").addEventListener("input", e => setPortions(e.target.value));
+el("portions").addEventListener("input", e => setPortions(e.target.value));
+el("fav-only").addEventListener("click", () => { state.favoritesOnly = !state.favoritesOnly; render(); });
+
+el("copy-list").addEventListener("click", async () => {
+  const lines = ["Einkaufsliste – " + state.portions + " Personen", ""];
+  const items = shoppingItems();
+  const buckets = new Map();
+  items.forEach(item => {
+    const title = sectionTitle(item);
+    if(!buckets.has(title)) buckets.set(title, []);
+    buckets.get(title).push(item);
+  });
+  SECTIONS.map(s => s[0]).concat(["Sonstiges"]).forEach(title => {
+    if(!buckets.has(title)) return;
+    lines.push(title);
+    buckets.get(title).forEach(item => lines.push("• " + item.name + ": " + amountText(item.amount, item.unit, item.notes.join(", "), state.portions)));
+    lines.push("");
+  });
+  const button = el("copy-list");
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    button.textContent = "Kopiert";
+  } catch (error) {
+    button.textContent = "Kopieren blockiert – bitte von Hand markieren";
+  }
+});
+
+el("plan-list").addEventListener("click", e => {
+  const lock = e.target.closest("[data-lock]");
+  if(lock){
+    const index = Number(lock.dataset.lock);
+    state.plans[index].locked = !state.plans[index].locked;
+    render();
+    return;
+  }
+  const reroll = e.target.closest("[data-reroll]");
+  if(reroll){
+    const count = rollUnlocked(reroll.dataset.reroll);
+    status(count ? "Neuer Vorschlag für " + reroll.dataset.reroll + "." : reroll.dataset.reroll + " ist fixiert – erst lösen.");
+    render();
+    return;
+  }
+  const up = e.target.closest("[data-up]");
+  if(up){
+    const index = Number(up.dataset.up);
+    moveDay(index, index - 1);
+    status("Tag nach oben verschoben.");
+    render();
+    return;
+  }
+  const down = e.target.closest("[data-down]");
+  if(down){
+    const index = Number(down.dataset.down);
+    moveDay(index, index + 1);
+    status("Tag nach unten verschoben.");
+    render();
+  }
+});
+
+el("plan-list").addEventListener("change", e => {
+  const select = e.target.closest("[data-cat]");
+  if(!select) return;
+  const index = Number(select.dataset.cat);
+  const pick = randomPick(RECIPES.filter(r => r.category === select.value));
+  if(pick){
+    state.plans[index].recipeId = pick.id;
+    status(state.plans[index].day + " auf " + select.value + " gesetzt.");
+  }
+  render();
+});
+
+el("recipe-list").addEventListener("click", e => {
+  const fav = e.target.closest("[data-fav]");
+  if(!fav) return;
+  const id = fav.dataset.fav;
+  if(state.favorites.has(id)) state.favorites.delete(id); else state.favorites.add(id);
+  render();
+});
+
+el("recipe-list").addEventListener("change", e => {
+  const select = e.target.closest("[data-assignselect]");
+  if(!select || select.value === "") return;
+  const index = Number(select.value);
+  state.plans[index].recipeId = select.dataset.assignselect;
+  state.plans[index].locked = true;
+  status("Auf " + state.plans[index].day + " gelegt und fixiert.");
+  render();
+});
+
+el("plan-list").addEventListener("dragstart", e => {
+  const card = e.target.closest("[data-index]");
+  if(!card) return;
+  state.dragFrom = Number(card.dataset.index);
+  if(e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+});
+el("plan-list").addEventListener("dragover", e => {
+  if(e.target.closest("[data-index]")) e.preventDefault();
+});
+el("plan-list").addEventListener("drop", e => {
+  const card = e.target.closest("[data-index]");
+  if(!card || state.dragFrom === null) return;
+  e.preventDefault();
+  moveDay(state.dragFrom, Number(card.dataset.index));
+  state.dragFrom = null;
+  status("Tage verschoben.");
+  render();
+});
+
+// Karten am iPhone ziehbar machen: Berührung halten, dann ziehen.
+(function enableTouchDrag(){
+  let touched = null;
+  el("plan-list").addEventListener("touchstart", e => {
+    const card = e.target.closest("[data-index]");
+    if(card) touched = card;
+  }, {passive:true});
+  el("plan-list").addEventListener("touchmove", e => {
+    if(!touched || e.touches.length !== 1) return;
+    e.preventDefault();
+  }, {passive:false});
+  el("plan-list").addEventListener("touchend", e => {
+    if(!touched) return;
+    const touch = e.changedTouches[0];
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    const card = target && target.closest ? target.closest("[data-index]") : null;
+    if(card && card !== touched){
+      moveDay(Number(touched.dataset.index), Number(card.dataset.index));
+      status("Tage verschoben.");
+      render();
+    }
+    touched = null;
+  });
+})();
+
+buildInitialPlans();
+render();
+status("Beispielbelegung mit 4 Personen. Alles hier ist bedienbar – nichts wird gespeichert.");
+</script>
+</body>
+</html>

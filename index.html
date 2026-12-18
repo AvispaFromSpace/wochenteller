@@ -126,6 +126,12 @@
   ul{padding-left:1.2rem}
   li{margin-bottom:.3rem}
   .card[draggable="true"]{touch-action:manipulation}
+  a.chip.linkbtn{
+    display:inline-flex;align-items:center;
+    background:var(--accent);border:1px solid var(--accent);
+    color:var(--accent-contrast);font-weight:600;text-decoration:none;
+    border-radius:999px;padding:.35rem .7rem;font-size:.8rem;min-height:34px;
+  }
   @media (max-width:520px){
     h1{font-size:1.7rem}
     .wrap{padding:1rem .75rem 3rem}
@@ -217,7 +223,9 @@
   </div>
   <ul>
     <li>Mengenumrechnung, Fixieren, Würfeln ohne Doppelungen, Tages-Tausch und Einkaufsliste nach Abteilungen laufen nach derselben Regel wie im Swift-Code.</li>
-    <li>Die Rezeptquelle <em>TheMealDB</em> fehlt: Die Seite lädt nichts aus dem Netz. Die Bibliothek enthält daher die zwölf lokalen Beispielrezepte der App.</li>
+    <li>Die Rezeptliste stammt aus der Rezeptsuche von <em>fooby.ch</em> (Coop): rund 60 Gerichte auf Deutsch, überwiegend Schweizer Küche. Jedes Rezept verlinkt auf die Originalseite mit Zutaten, Mengen und Zubereitung.</li>
+    <li>Bei elf Rezepten sind die Zutaten zusätzlich hier hinterlegt und werden auf die Personenzahl umgerechnet. Bei den übrigen steht der Link.</li>
+    <li>Die Seite selbst lädt nichts aus dem Netz: Die Liste ist fest eingebaut. Die Links öffnen die Anbieterseite in einem neuen Tab und brauchen Internet.</li>
     <li>Am iPhone in Safari lässt sich die Seite über „Teilen → Zum Home-Bildschirm" ablegen und startet dann wie eine App.</li>
   </ul>
 </section>
@@ -225,20 +233,7 @@
 </div>
 
 <script>
-const RECIPES = [
-  {id:"r1",name:"Cremige Gemüse-Pasta",category:"Vegetarisch",minutes:25,instructions:"Pasta kochen. Gemüse anbraten, Rahm und Gewürze zugeben und mit der Pasta vermengen.",ingredients:[["Pasta",400,"g",""],["Zucchetti",1,"Stk.",""],["Peperoni",1,"Stk.",""],["Rahm",200,"ml",""]],source:"WochenTeller"},
-  {id:"r2",name:"Poulet mit Ofengemüse",category:"Fleisch",minutes:40,instructions:"Gemüse schneiden, würzen und mit Poulet im Ofen bei 200 °C garen, bis alles durch ist.",ingredients:[["Pouletbrust",500,"g",""],["Kartoffeln",600,"g",""],["Karotten",3,"Stk.",""],["Olivenöl",2,"EL",""]],source:"WochenTeller"},
-  {id:"r3",name:"Lachs mit Zitronenreis",category:"Fisch",minutes:30,instructions:"Reis kochen. Lachs würzen und in der Pfanne braten. Mit Zitrone servieren.",ingredients:[["Lachsfilet",4,"Stk.",""],["Reis",250,"g",""],["Zitrone",1,"Stk.",""],["Dill",1,"Bund",""]],source:"WochenTeller"},
-  {id:"r4",name:"Kichererbsen-Curry",category:"Vegan",minutes:30,instructions:"Zwiebel anbraten. Kichererbsen, Tomaten und Kokosmilch zugeben und köcheln lassen. Mit Reis servieren.",ingredients:[["Kichererbsen",2,"Dosen",""],["Kokosmilch",400,"ml",""],["Tomaten",1,"Dose",""],["Currypaste",2,"EL",""]],source:"WochenTeller"},
-  {id:"r5",name:"Spaghetti Bolognese",category:"Fleisch",minutes:35,instructions:"Hackfleisch anbraten. Zwiebel und Tomatensauce zugeben und köcheln lassen. Mit Spaghetti servieren.",ingredients:[["Spaghetti",400,"g",""],["Rinderhack",400,"g",""],["Passata",500,"ml",""],["Zwiebel",1,"Stk.",""]],source:"WochenTeller"},
-  {id:"r6",name:"Griechischer Bauernsalat",category:"Vegetarisch",minutes:15,instructions:"Tomaten, Gurke, Peperoni und Feta schneiden. Mit Olivenöl und Oregano mischen.",ingredients:[["Tomaten",4,"Stk.",""],["Gurke",1,"Stk.",""],["Feta",200,"g",""],["Oliven",1,"Handvoll",""],["Pfeffer",0,"","nach Bedarf"]],source:"WochenTeller"},
-  {id:"r7",name:"Gebratener Reis mit Gemüse",category:"Vegan",minutes:20,instructions:"Gekochten Reis mit Gemüse im Wok anbraten und mit Sojasauce abschmecken.",ingredients:[["Reis",300,"g",""],["Erbsen",150,"g",""],["Karotten",2,"Stk.",""],["Sojasauce",2,"EL",""]],source:"WochenTeller"},
-  {id:"r8",name:"Fisch-Tacos",category:"Fisch",minutes:25,instructions:"Fisch würzen und braten. In Tortillas mit Krautsalat und Joghurtsauce servieren.",ingredients:[["Weissfisch",400,"g",""],["Tortillas",8,"Stk.",""],["Kohl",200,"g",""],["Joghurt",150,"g",""]],source:"WochenTeller"},
-  {id:"r9",name:"Ofengemüse mit Kräuterquark",category:"Vegetarisch",minutes:35,instructions:"Gemüse in Stücke schneiden, ölen, würzen und bei 200 °C ca. 25 Minuten backen. Quark mit Kräutern mischen.",ingredients:[["Kartoffeln",700,"g",""],["Zucchetti",1,"Stk.",""],["Quark",400,"g",""],["Kräuter",1,"Bund",""]],source:"WochenTeller"},
-  {id:"r10",name:"Linsen-Dal",category:"Vegan",minutes:30,instructions:"Zwiebel und Ingwer anbraten, Linsen mit Brühe zugeben und 20 Minuten köcheln. Mit Garam Masala abschmecken.",ingredients:[["Rote Linsen",300,"g",""],["Gemüsebrühe",800,"ml",""],["Ingwer",20,"g",""],["Zwiebel",1,"Stk.",""],["Garam Masala",1,"TL",""]],source:"WochenTeller"},
-  {id:"r11",name:"Rindsragout",category:"Fleisch",minutes:90,instructions:"Fleisch anbraten, mit Rotwein ablöschen und zwei Stunden schmoren lassen. Mit Teigwaren servieren.",ingredients:[["Rindfleisch",800,"g",""],["Rotwein",300,"ml",""],["Karotten",3,"Stk.",""],["Lauch",1,"Stange",""]],source:"WochenTeller"},
-  {id:"r12",name:"Garnelen-Pfanne",category:"Fisch",minutes:20,instructions:"Garnelen kurz und heiß anbraten, Knoblauch zugeben und mit Zitrone und Petersilie abschmecken.",ingredients:[["Garnelen",400,"g",""],["Knoblauch",3,"Zehen",""],["Zitrone",1,"Stk.",""],["Petersilie",1,"Bund",""]],source:"WochenTeller"}
-];
+const RECIPES = [{"id":"9137","name":"Zürcher Geschnetzeltes","minutes":30,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/9137/zuercher-geschnetzeltes","ingredients":[["Kalbsplätzli, in feinen Streifen",400,"g"],["Kalbsnierli, in feinen Streifen",200,"g"],["Weissmehl",1,"EL"],["Salz",0.5,"TL"],["Pfeffer",0,""],["Butter",1,"EL"],["Champignons, in Scheibchen",200,"g"],["Zwiebeln, fein gehackt",0.5,""],["Weisswein",1,"dl"],["Vollrahm",2,"dl"],["Fleischbouillon",1,"dl"],["Maizena",1,"EL"],["Petersilie, fein gehackt",2,"EL"]]},{"id":"24923","name":"Veganes Zürcher Geschnetzeltes","minutes":50,"category":"Vegan","note":"vegan, ohne Laktose","url":"https://fooby.ch/de/rezepte/24923/veganes-zuercher-geschnetzeltes","ingredients":[["Veganer Butter-Ersatz",2,"EL"],["Zwiebel, fein gehackt",1,""],["Champignons, in Scheibchen",400,"g"],["Planted Chicken",200,"g"],["Salz",0.25,"TL"],["Pfeffer",0,""],["Knoblauchzehen, gepresst",2,""],["Gemüsebouillon",4,"dl"],["Hafer-Cuisine",4,"dl"],["Veganer Bratensaucen-Ersatz",60,"g"],["Sojasauce",2,"TL"],["Ahornsirup",2,"TL"],["Getrockneter Majoran",2,"TL"],["Festkochende Kartoffeln, gerieben",1000,"g"],["Veganer Jogurt-Ersatz nature",8,"EL"],["Getrocknete Petersilie",2,"EL"]]},{"id":"13040","name":"Älplermagronen","minutes":35,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/13040/aelplermagronen","ingredients":[["Rohess-Speck, in Streifen",100,"g"],["Zwiebeln, in Ringen",2,""],["Knoblauchzehen, in Scheibchen",2,""],["Pro Montagna Berg-Vollmilch",5,"dl"],["Rahm",2,"dl"],["Pro Montagna Bio Bergkräutersalz",3,"TL"],["Festkochende Kartoffeln, in Würfeln",400,"g"],["Pro Montagna Berg-Magronen",250,"g"],["Pro Montagna Gstaader Bergkäse, gerieben",100,"g"]]},{"id":"24528","name":"Vegane Älplermagronen","minutes":35,"category":"Vegan","note":"vegan, ohne Laktose","url":"https://fooby.ch/de/rezepte/24528/vegane-aelplermagronen","ingredients":[["Festkochende Kartoffeln, gewürfelt",400,"g"],["Älpler-Magronen",250,"g"],["Gemüsebouillon",5,"dl"],["Hafer-Cuisine",2,"dl"],["Kräutersalz",3,"TL"],["Zwiebeln, in Ringen",2,""],["Veganer Speck-Ersatz",100,"g"],["Bergkäse-Ersatz, gerieben",100,"g"]]},{"id":"17674","name":"Bündner Gerstensuppe","minutes":90,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/17674/buendner-gerstensuppe","ingredients":[["Butter",1,"EL"],["Zwiebel, fein gehackt",1,""],["Lauch, in feinen Streifen",200,"g"],["Rüebli, in Würfeli",200,"g"],["Knollensellerie, in Würfeli",150,"g"],["Bündnerfleisch, in Würfeli",50,"g"],["Geschälte Rollgerste",80,"g"],["Lorbeerblatt",1,""],["Fleischbouillon",1,"l"],["Salz, Pfeffer",0,""],["Vollrahm",2,"dl"],["Schnittlauch, fein geschnitten",3,"EL"]]},{"id":"10720","name":"Gerstensuppe mit Wienerli","minutes":65,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/10720/gerstensuppe-mit-wienerli","ingredients":[["Butter",1,"EL"],["Zwiebel, fein gehackt",1,""],["Lauch, in Ringen",200,"g"],["Rüebli, in Würfeli",200,"g"],["Knollensellerie, in Würfeli",100,"g"],["Rollgerste",80,"g"],["Fleischbouillon",1,"l"],["Wienerli, in Scheiben",4,""],["Vollrahm",1,"dl"],["Schnittlauch",2,"EL"]]},{"id":"21842","name":"Herbstliche Gerstensuppe","minutes":95,"category":"Vegetarisch","note":"vegetarisch","url":"https://fooby.ch/de/rezepte/21842/herbstliche-gerstensuppe"},{"id":"14527","name":"Papet vaudois","minutes":75,"category":"Fleisch","note":"ohne Gluten","url":"https://fooby.ch/de/rezepte/14527/papet-vaudois","ingredients":[["Saucissons, je ca. 320 g",2,""],["Wasser, siedend",0,""],["Butter",1,"EL"],["Lauch, in feinen Streifen",800,"g"],["Salz",1,"TL"],["Festkochende Kartoffeln, in Würfeln",500,"g"],["Saucen-Halbrahm",2,"dl"],["Weisswein",0.5,"dl"]]},{"id":"13978","name":"Capuns","minutes":85,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/13978/capuns","ingredients":[["Weissmehl",300,"g"],["Frische Eier",3,""],["Milch",1,"dl"],["Wasser",0.5,"dl"],["Salz",0.25,"TL"],["Zwiebel, fein gehackt",1,""],["Petersilie, fein geschnitten",0.5,"Bund"],["Schnittlauch, fein geschnitten",0.5,"Bund"],["Pfefferminze, fein geschnitten",0.5,"Bund"],["Mangoldblätter",16,""],["Milch",2,"dl"],["Bouillon",2,"dl"],["Käse, gerieben",100,"g"]]},{"id":"40031","name":"Wirz-Capuns Gratin","minutes":90,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/40031/wirz-capuns-gratin"},{"id":"14298","name":"Cordon bleu","minutes":40,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/14298/cordon-bleu","ingredients":[["Kalbsplätzli",4,""],["Rohschinken",4,"Scheiben"],["Gruyère, in Scheiben",4,"Scheiben"],["Mehl",0,""],["Eier, verquirlt",2,""],["Paniermehl",0,""],["Butter",2,"EL"]]},{"id":"11180","name":"Cordon bleu Burger","minutes":50,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/11180/cordon-bleu-burger"},{"id":"14209","name":"Fondue Bourguignonne","minutes":30,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/14209/fondue-bourguignonne"},{"id":"14393","name":"Fondue Chinoise","minutes":60,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/14393/fondue-chinoise","ingredients":[["Rindfleisch, hauchdünn",500,"g"],["Gemüsebouillon",2,"l"],["Karotten, in Stängeli",2,""],["Lauch, in Ringen",1,"Stange"],["Champignons",200,"g"],["Sauce tartare",2,"dl"],["Peperoni, in Streifen",1,""]]},{"id":"24107","name":"Gin-Fondue mit Bratkartoffeln","minutes":45,"category":"Vegetarisch","note":"vegetarisch, ohne Laktose, ohne Gluten","url":"https://fooby.ch/de/rezepte/24107/gin-fondue-mit-bratkartoffeln"},{"id":"14232","name":"Bratkartoffeln","minutes":40,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/14232/bratkartoffeln"},{"id":"16532","name":"Rösti mit Raclettekäse","minutes":45,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/16532/roesti-mit-raclettekaese"},{"id":"10703","name":"Rösti-Muffins mit Speck","minutes":70,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/10703/roesti-muffins-mit-speck"},{"id":"16668","name":"Rösti mit Cervelat","minutes":50,"category":"Fleisch","note":"ohne Gluten","url":"https://fooby.ch/de/rezepte/16668/roesti-mit-cervelat"},{"id":"24255","name":"Birchermüesli vegan","minutes":15,"category":"Vegan","note":"vegan, ohne Laktose","url":"https://fooby.ch/de/rezepte/24255/birchermueesli-vegan","ingredients":[["Haferflocken",100,"g"],["Hafermilch",2,"dl"],["Apfel, gerieben",1,""],["Zitronensaft",1,"EL"],["Agavendicksaft",1,"EL"],["Beeren",150,"g"],["Mandeln, gehackt",20,"g"]]},{"id":"13606","name":"Veganes Birchermüesli","minutes":495,"category":"Vegan","note":"vegan","url":"https://fooby.ch/de/rezepte/13606/veganes-birchermueesli"},{"id":"22019","name":"Nuss-Zimt-Gipfeli","minutes":146,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/22019/nuss-zimt-gipfeli"},{"id":"18774","name":"Käse-Mostbröckli-Gipfeli","minutes":35,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/18774/kaese-mostbroeckli-gipfeli"},{"id":"19050","name":"Gipfeli-Beerenauflauf","minutes":105,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/19050/gipfeli-beerenauflauf"},{"id":"29779","name":"Pilz-Pasta mit Kaffee und Kartoffelsauce","minutes":45,"category":"Vegetarisch","note":"vegetarisch","url":"https://fooby.ch/de/rezepte/29779/pilz-pasta-mit-kaffee-und-kartoffelsauce"},{"id":"20483","name":"Pasta mit Kürbis und Pilzen","minutes":40,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/20483/pasta-mit-kuerbis-und-pilzen"},{"id":"26827","name":"Kürbis-Bolognese mit Pasta","minutes":30,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/26827/kuerbis-bolognese-mit-pasta"},{"id":"21997","name":"Pasta mit Blumenkohlsauce","minutes":45,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/21997/pasta-mit-blumenkohlsauce"},{"id":"28578","name":"Lauch-Pasta mit Brösmeli","minutes":25,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/28578/lauch-pasta-mit-broesmeli"},{"id":"13335","name":"Pasta mit Kalettes (Flower Sprout)","minutes":25,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/13335/pasta-mit-kalettes-flower-sprout"},{"id":"14477","name":"Lachs-Spinat-Pasta","minutes":25,"category":"Fisch","note":"","url":"https://fooby.ch/de/rezepte/14477/lachs-spinat-pasta"},{"id":"22316","name":"Pasta-Auflauf mit veganer Wurst und Kürbis","minutes":100,"category":"Vegan","note":"vegan","url":"https://fooby.ch/de/rezepte/22316/pasta-auflauf-mit-veganer-wurst-und-kuerbis"},{"id":"14630","name":"Risotto mit Ofengemüse","minutes":60,"category":"Vegetarisch","note":"vegetarisch","url":"https://fooby.ch/de/rezepte/14630/risotto-mit-ofengemuese"},{"id":"26186","name":"Kürbis-Feta-Risotto","minutes":45,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/26186/kuerbis-feta-risotto"},{"id":"26339","name":"Federkohl-Risotto","minutes":35,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/26339/federkohl-risotto"},{"id":"27161","name":"Lamm mit Safran-Feta-Risotto","minutes":45,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/27161/lamm-mit-safran-feta-risotto"},{"id":"28812","name":"Apfel-Risotto mit Chicorée","minutes":40,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/28812/apfel-risotto-mit-chicoree"},{"id":"25707","name":"Wirz-Risotto mit Lachs","minutes":40,"category":"Fisch","note":"","url":"https://fooby.ch/de/rezepte/25707/wirz-risotto-mit-lachs"},{"id":"40006","name":"Radicchio-Risotto mit Salsiccia","minutes":30,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/40006/radicchio-risotto-mit-salsiccia"},{"id":"24413","name":"Kartoffel-Tomaten Curry","minutes":55,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/24413/kartoffel-tomaten-curry"},{"id":"27606","name":"Süsskartoffeln mit Kichererbsen-Curry","minutes":75,"category":"Vegan","note":"","url":"https://fooby.ch/de/rezepte/27606/suesskartoffeln-mit-kichererbsen-curry"},{"id":"16658","name":"Kürbis-Tofu-Curry","minutes":20,"category":"Vegan","note":"","url":"https://fooby.ch/de/rezepte/16658/kuerbis-tofu-curry"},{"id":"19097","name":"Dörrbohnen-Curry","minutes":170,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/19097/doerrbohnen-curry"},{"id":"10060","name":"Châteaubriand mit Curry-Orangenbutter","minutes":150,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/10060/chateaubriand-mit-curry-orangenbutter"},{"id":"12781","name":"Thaihackbällchen mit Curry","minutes":45,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/12781/thaihackbaellchen-mit-curry"},{"id":"12982","name":"Thai-Curry-Ceviche mit Lachs","minutes":45,"category":"Fisch","note":"","url":"https://fooby.ch/de/rezepte/12982/thai-curry-ceviche-mit-lachs"},{"id":"13127","name":"Grünes Thai-Crevetten-Curry","minutes":35,"category":"Fisch","note":"","url":"https://fooby.ch/de/rezepte/13127/gruenes-thai-crevetten-curry"},{"id":"9062","name":"Chili sin carne","minutes":20,"category":"Vegetarisch","note":"vegetarisch","url":"https://fooby.ch/de/rezepte/9062/chili-sin-carne"},{"id":"20246","name":"Chili sin Carne mit Jackfruit","minutes":50,"category":"Vegan","note":"vegan","url":"https://fooby.ch/de/rezepte/20246/chili-sin-carne-mit-jackfruit"},{"id":"9945","name":"Linseneintopf mit Rindfleisch","minutes":85,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/9945/linseneintopf-mit-rindfleisch"},{"id":"26119","name":"Harira-Suppe","minutes":0,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/26119/harira-suppe"},{"id":"24336","name":"Fisch-Involtini mit Mandarinen","minutes":30,"category":"Fisch","note":"","url":"https://fooby.ch/de/rezepte/24336/fisch-involtini-mit-mandarinen"},{"id":"10240","name":"Federkohl-Quinoa-Avocado-Salat","minutes":0,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/10240/federkohl-quinoa-avocado-salat"},{"id":"27038","name":"Frühstücks-Bowl mit Quinoa","minutes":25,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/27038/fruehstuecks-bowl-mit-quinoa"},{"id":"8247","name":"Tessiner Marroni-Kuchen","minutes":100,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/8247/tessiner-marroni-kuchen"},{"id":"29377","name":"Älplermagronen-Salat","minutes":35,"category":"Fleisch","note":"ohne Laktose","url":"https://fooby.ch/de/rezepte/29377/aelplermagronen-salat"},{"id":"10062","name":"Älplermagronen mit Kürbis","minutes":25,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/10062/aelplermagronen-mit-kuerbis"},{"id":"25021","name":"Capuns im ganzen Wirz","minutes":95,"category":"Fleisch","note":"","url":"https://fooby.ch/de/rezepte/25021/capuns-im-ganzen-wirz"},{"id":"28421","name":"Fondue mit Süsskartoffel-Wedges","minutes":40,"category":"Vegetarisch","note":"","url":"https://fooby.ch/de/rezepte/28421/fondue-mit-suesskartoffel-wedges"},{"id":"24621","name":"Rohes Chili sin carne","minutes":15,"category":"Vegan","note":"vegan","url":"https://fooby.ch/de/rezepte/24621/rohes-chili-sin-carne"}];
 
 const WEEKDAYS = ["Samstag","Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag"];
 const BASE_PORTIONS = 4;
@@ -359,7 +354,20 @@ function escapeHtml(text){
   return String(text).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 }
 
+function hasIngredients(recipe){
+  return Array.isArray(recipe.ingredients) && recipe.ingredients.length > 0;
+}
+
+function metaLine(recipe){
+  return [recipe.category, recipe.minutes ? recipe.minutes + " Min." : "", recipe.note].filter(Boolean).join(" · ");
+}
+
+function sourceLink(recipe, label){
+  return `<a class="chip linkbtn" href="${recipe.url}" target="_blank" rel="noopener">${label || "Rezept beim Anbieter öffnen"} ↗</a>`;
+}
+
 function ingredientRows(recipe){
+  if(!hasIngredients(recipe)) return "";
   return recipe.ingredients.map(([name, amount, unit, note]) =>
     `<div class="row" style="justify-content:space-between;gap:.5rem;flex-wrap:nowrap">
        <span>${escapeHtml(name)}</span>
@@ -375,7 +383,7 @@ function renderPlan(){
         <div style="flex:1;min-width:0">
           <p class="eyebrow" style="margin:0 0 .2rem">${plan.day}</p>
           <h3 style="margin:0">${escapeHtml(recipe.name)}</h3>
-          <p class="hint" style="margin:.25rem 0 .5rem">${recipe.minutes} Min. · ${recipe.category} · ${state.portions} Pers. · ${escapeHtml(recipe.source)}</p>
+          <p class="hint" style="margin:.25rem 0 .5rem">${escapeHtml(metaLine(recipe))} · ${state.portions} Pers.</p>
           <div class="row">
             <button class="chip" data-reroll="${plan.day}">Neuer Vorschlag</button>
             <button class="chip" data-up="${index}" ${index === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button>
@@ -387,11 +395,11 @@ function renderPlan(){
         </div>
         <button class="chip" data-lock="${index}" aria-pressed="${plan.locked}">${plan.locked ? "Fixiert" : "Fixieren"}</button>
       </div>
-      <details style="margin-top:.6rem">
-        <summary class="hint">Zutaten ansehen</summary>
+      ${hasIngredients(recipe) ? `<details style="margin-top:.6rem">
+        <summary class="hint">Zutaten für ${state.portions} Personen</summary>
         <div class="stack" style="margin-top:.5rem">${ingredientRows(recipe)}</div>
-        <p class="hint" style="margin-top:.5rem">${escapeHtml(recipe.instructions)}</p>
-      </details>
+      </details>` : `<p class="hint" style="margin:.5rem 0 0">Zutaten und Zubereitung stehen beim Anbieter.</p>`}
+      <p class="hint" style="margin:.4rem 0 0">${sourceLink(recipe)}</p>
     </div>`;
   }).join("");
 }
@@ -400,24 +408,24 @@ function renderLibrary(){
   const visible = pool();
   const hidden = RECIPES.length - visible.length;
   el("library-hint").textContent = visible.length + " von " + RECIPES.length + " Rezepten passen zu den Filtern"
-    + (hidden ? " – " + hidden + " sind ausgeblendet." : ".");
+    + (hidden ? " – " + hidden + " sind ausgeblendet." : ".") + " Der Link führt zum Originalrezept.";
   el("recipe-list").innerHTML = visible.map(recipe => {
     const favorite = state.favorites.has(recipe.id);
     return `<div class="card">
       <h3 style="margin-top:0">${escapeHtml(recipe.name)}</h3>
-      <p class="hint">${recipe.category} · ${recipe.minutes} Min. · ${escapeHtml(recipe.source)}</p>
+      <p class="hint">${escapeHtml(metaLine(recipe))}</p>
       <div class="row">
         <button class="chip" data-fav="${recipe.id}" aria-pressed="${favorite}">${favorite ? "★ Favorit" : "☆ Favorit"}</button>
+        ${sourceLink(recipe)}
       </div>
       <select data-assignselect="${recipe.id}" style="margin-top:.5rem" aria-label="Tag für ${escapeHtml(recipe.name)}">
         <option value="">Auf einen Tag legen…</option>
         ${state.plans.map((plan, index) => `<option value="${index}">${plan.day}</option>`).join("")}
       </select>
-      <details style="margin-top:.5rem">
+      ${hasIngredients(recipe) ? `<details style="margin-top:.5rem">
         <summary class="hint">Zutaten für ${state.portions} Personen</summary>
         <div class="stack" style="margin-top:.5rem">${ingredientRows(recipe)}</div>
-        <p class="hint" style="margin-top:.5rem">${escapeHtml(recipe.instructions)}</p>
-      </details>
+      </details>` : `<p class="hint" style="margin-top:.5rem">Zutaten und Zubereitung stehen auf der Anbieterseite.</p>`}
     </div>`;
   }).join("") || `<p class="empty">Keine Rezepte passen zu den Filtern.</p>`;
 }

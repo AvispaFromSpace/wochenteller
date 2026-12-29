@@ -1,0 +1,63 @@
+name: WochenTeller veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+
+      - name: Commit-Info einsetzen
+        run: |
+          mkdir -p _site
+          cp recipes-gesamt.json _site/
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          from datetime import datetime
+          from pathlib import Path
+
+          sha = os.environ["GITHUB_SHA"]
+          stamp = subprocess.check_output(
+              ["git", "show", "-s", "--format=%cI", sha], text=True
+          ).strip()
+          date = datetime.fromisoformat(stamp)
+          url = f'{os.environ["GITHUB_SERVER_URL"]}/{os.environ["GITHUB_REPOSITORY"]}/commit/{sha}'
+          info = (
+              f'\n  <p class="hint commit-info"><strong>Letzter Commit:</strong> '
+              f'<a href="{url}"><code>{sha[:7]}</code></a> · '
+              f'<time datetime="{stamp}">{date:%d.%m.%Y, %H:%M}</time></p>\n  '
+          )
+          page, count = re.subn(
+              r'(?<=<!-- COMMIT INFO START -->).*?(?=<!-- COMMIT INFO END -->)',
+              lambda _: info, Path("index.html").read_text(encoding="utf-8"), flags=re.S
+          )
+          if count != 1:
+              raise SystemExit("Commit-Info-Block fehlt oder ist mehrfach vorhanden.")
+          Path("_site/index.html").write_text(page, encoding="utf-8")
+          PY
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - uses: actions/deploy-pages@v4
+        id: deploy

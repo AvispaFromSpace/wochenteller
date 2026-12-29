@@ -255,7 +255,7 @@
       </nav>
       <label class="field" for="recipe-search-day">Tag für ein einzelnes Rezept</label>
       <select id="recipe-search-day"></select>
-      <p class="hint" style="margin:0">„Alle übernehmen“ setzt die Treffer dieser Seite als Auswahl unter „Rezepte“. Neue Vorschläge werden aus dieser Auswahl gezogen.</p>
+      <p class="hint" style="margin:0">„Alle übernehmen“ setzt alle gefilterten Treffer als Auswahl unter „Rezepte“, auch die auf weiteren Seiten. Neue Vorschläge werden aus dieser Auswahl gezogen.</p>
     </div>
     <div class="row">
       <button class="primary" id="recipe-search-apply" type="button" disabled>Rezept übernehmen</button>
@@ -965,14 +965,19 @@ el("portions").addEventListener("change", e => setPortions(e.target.value));
 el("fav-only").addEventListener("click", () => { state.favoritesOnly = !state.favoritesOnly; refreshFilters(); });
 el("ingredients-only").addEventListener("click", () => { state.ingredientsOnly = !state.ingredientsOnly; refreshFilters(); });
 
-function refreshRecipeSearch(){
-  const weekMode = state.searchDay === null;
+function findRecipeSearchMatches(weekMode){
   const query = normalizeSearch(el("recipe-search-input").value.trim());
-  const results = el("recipe-search-results");
   const words = query.split(/\s+/).filter(Boolean);
   const needsMoreText = query.length < 2 && (!weekMode || query.length > 0);
   const found = needsMoreText ? [] : recipeSearchIndex.filter(([recipe, name]) =>
     words.every(word => name.includes(word)) && (!weekMode || matches(recipe, state.filters)));
+  return {found, needsMoreText};
+}
+
+function refreshRecipeSearch(){
+  const weekMode = state.searchDay === null;
+  const results = el("recipe-search-results");
+  const {found, needsMoreText} = findRecipeSearchMatches(weekMode);
   const pageCount = Math.max(1, Math.ceil(found.length / LIBRARY_PAGE_SIZE));
   state.searchPage = Math.max(0, Math.min(state.searchPage, pageCount - 1));
   const start = state.searchPage * LIBRARY_PAGE_SIZE;
@@ -1043,7 +1048,8 @@ function applyRecipeSearch(){
 
 function applyAllRecipeSearch(){
   if(!el("recipe-search-dialog").open || state.searchDay !== null) return;
-  const recipes = Array.from(el("recipe-search-results").options, option => recipeById(option.value)).filter(Boolean);
+  const {found} = findRecipeSearchMatches(true);
+  const recipes = found.map(([recipe]) => recipe);
   if(!recipes.length) return;
   state.recipeSelection = recipes;
   state.libraryPage = 0;
